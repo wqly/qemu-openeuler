@@ -103,8 +103,15 @@ typedef struct {
     Stat64 urma_bytes;
     /*
      * Number of pages transferred that were full of zeros.
+     * the old one is ram_counters.duplicate
      */
     Stat64 zero_pages;
+
+    /* count the cgs pages */
+    Stat64 cgs_private_pages;
+
+    /* count the cgs epochs */
+    Stat64 cgs_epochs;
 } MigrationAtomicStats;
 
 extern MigrationAtomicStats mig_stats;
