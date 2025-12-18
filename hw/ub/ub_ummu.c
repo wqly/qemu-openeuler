@@ -918,7 +918,9 @@ static void ummu_glb_int_enable(UMMUState *u, UMMUUSIVectorType type)
     KVMRouteChange route_change;
     USIMessage msg;
     uint32_t interrupt_id = UMMU_INTERRUPT_ID;
-
+    if (!kvm_state) {
+        return;
+    }
     if (type == UMMU_USI_VECTOR_EVETQ) {
         msg = ummu_get_eventq_usi_message(u);
     } else {

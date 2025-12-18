@@ -536,7 +536,7 @@ static int vfio_usi_vector_do_use(UBDevice *udev, uint16_t nr, USIMessage *msg,
             vfio_update_kvm_usi_virq(vector, *msg, udev);
         }
     } else {
-        if (msg) {
+        if (msg && kvm_state) {
             vfio_route_change = kvm_irqchip_begin_route_changes(kvm_state);
             vfio_add_kvm_usi_virq(vdev, vector, nr);
             kvm_irqchip_commit_route_changes(&vfio_route_change);
