@@ -126,6 +126,15 @@ extern bool kvm_csv3_allowed;
  * to a KVM CPU via an irqfd. This requires that the kernel supports
  * this and that we're running in a configuration that permits it.
  */
+#define kvm_usi_via_irqfd_enabled() (kvm_usi_via_irqfd_allowed)
+
+/**
+ * kvm_msi_via_irqfd_enabled:
+ *
+ * Returns: true if we can route a PCI MSI (Message Signaled Interrupt)
+ * to a KVM CPU via an irqfd. This requires that the kernel supports
+ * this and that we're running in a configuration that permits it.
+ */
 #define kvm_msi_via_irqfd_enabled() (kvm_msi_via_irqfd_allowed)
 
 /**
