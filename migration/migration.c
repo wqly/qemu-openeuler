@@ -22,6 +22,7 @@
 #include "fd.h"
 #include "file.h"
 #include "socket.h"
+#include "sysemu/kvm.h"
 #include "sysemu/runstate.h"
 #include "sysemu/sysemu.h"
 #include "sysemu/cpu-throttle.h"
@@ -73,6 +74,9 @@
 #endif
 #ifdef CONFIG_HAM_MIGRATION
 #include "ham.h"
+#endif
+#ifdef CONFIG_VIRTCCA_MIGRATION
+#include "cgs.h"
 #endif
 #define DEFAULT_FD_MAX 4096
 
@@ -213,6 +217,12 @@ void migration_object_init(void)
     blk_mig_init();
     ram_mig_init();
     dirty_bitmap_mig_init();
+#ifdef CONFIG_VIRTCCA_MIGRATION
+    if (virtcca_cvm_enabled()) {
+        /* init the virtcca cgs mig */
+        cgs_mig_init();
+    }
+#endif
 }
 
 void migration_cancel(const Error *error)
@@ -1142,6 +1152,13 @@ static void populate_ram_info(MigrationInfo *info, MigrationState *s)
         stat64_get(&mig_stats.dirty_sync_count);
     info->ram->dirty_sync_missed_zero_copy =
         stat64_get(&mig_stats.dirty_sync_missed_zero_copy);
+#ifdef CONFIG_VIRTCCA_MIGRATION
+    /* init the cgs epoch and private pages value */
+    if (virtcca_cvm_enabled()) {
+        info->ram->cgs_epochs = stat64_get(&mig_stats.cgs_epochs);
+        info->ram->cgs_private_pages = stat64_get(&mig_stats.cgs_private_pages);
+    }
+#endif
     info->ram->postcopy_requests =
         stat64_get(&mig_stats.postcopy_requests);
     info->ram->page_size = page_size;
@@ -1933,10 +1950,16 @@ bool migration_is_blocked(Error **errp)
 
 /* Returns true if continue to migrate, or false if error detected */
 static bool migrate_prepare(MigrationState *s, bool blk, bool blk_inc,
-                            bool resume, Error **errp)
+                            bool resume, const char *dst_ip, uint16_t dst_port, Error **errp)
 {
     Error *local_err = NULL;
 
+#ifdef CONFIG_VIRTCCA_MIGRATION
+    if (!cgs_mig_is_ready(true, dst_ip, dst_port) && virtcca_cvm_enabled()) {
+        error_setg(errp, "cgs mig required, but not ready");
+        return false;
+    }
+#endif
     if (blk_inc) {
         warn_report("parameter 'inc' is deprecated;"
                     " use blockdev-mirror with NBD instead");
@@ -2034,7 +2057,7 @@ void qmp_migrate(const char *uri, bool has_channels,
     MigrationState *s = migrate_get_current();
     g_autoptr(MigrationChannel) channel = NULL;
     MigrationAddress *addr = NULL;
-
+    const char *dst_ip = "";
     /*
      * Having preliminary checks for uri and channel
      */
@@ -2066,10 +2089,17 @@ void qmp_migrate(const char *uri, bool has_channels,
     if (!migration_channels_and_transport_compatible(addr, errp)) {
         return;
     }
-
+#ifdef CONFIG_VIRTCCA_MIGRATION
+    if (virtcca_cvm_enabled() && addr->transport == MIGRATION_ADDRESS_TYPE_SOCKET) {
+        SocketAddress *saddr = &addr->u.socket;
+        if (saddr->type == SOCKET_ADDRESS_TYPE_INET) {
+            dst_ip = saddr->u.inet.host;
+        }
+    }
+#endif
     resume_requested = has_resume && resume;
     if (!migrate_prepare(s, has_blk && blk, has_inc && inc,
-                         resume_requested, errp)) {
+                         resume_requested, dst_ip, 0, errp)) {
         /* Error detected, put into errp */
         return;
     }
@@ -2677,6 +2707,7 @@ static int migration_maybe_pause(MigrationState *s,
                                  int *current_active_state,
                                  int new_state)
 {
+
     if (!migrate_pause_before_switchover()) {
         return 0;
     }
@@ -2709,6 +2740,7 @@ static int migration_maybe_pause(MigrationState *s,
     }
 
     return s->state == new_state ? 0 : -EINVAL;
+
 }
 
 static int migration_completion_precopy(MigrationState *s,
@@ -2734,7 +2766,14 @@ static int migration_completion_precopy(MigrationState *s,
     if (ret < 0) {
         goto out_unlock;
     }
-
+#ifdef CONFIG_VIRTCCA_MIGRATION
+    if (virtcca_cvm_enabled()) {
+        ret = cgs_mig_savevm_state_pause();
+        if (ret) {
+            goto out_unlock;
+        }
+    }
+#endif
     /*
      * Inactivate disks except in COLO, and track that we have done so in order
      * to remember to reactivate them if migration fails or is cancelled.
@@ -2743,6 +2782,11 @@ static int migration_completion_precopy(MigrationState *s,
     migration_rate_set(RATE_LIMIT_DISABLED);
     ret = qemu_savevm_state_complete_precopy(s->to_dst_file, false,
                                              s->block_inactive);
+#ifdef CONFIG_VIRTCCA_MIGRATION
+    if (virtcca_cvm_enabled()) {
+        virtcca_mig_crc();
+    }
+#endif
 out_unlock:
     qemu_mutex_unlock_iothread();
     return ret;
@@ -3256,6 +3300,13 @@ static void migration_iteration_finish(MigrationState *s)
     case MIGRATION_STATUS_FAILED:
     case MIGRATION_STATUS_CANCELLED:
     case MIGRATION_STATUS_CANCELLING:
+#ifdef CONFIG_VIRTCCA_MIGRATION
+       /* Cancel the current cgs migration */
+        if (virtcca_cvm_enabled()) {
+            info_report("live migrate failed, goto abort data");
+            cgs_mig_savevm_state_abort();
+        }
+#endif
         if (s->vm_old_state == RUN_STATE_RUNNING) {
             if (!runstate_check(RUN_STATE_SHUTDOWN)) {
                 vm_start();
