@@ -17,8 +17,8 @@
 #include "sysemu/kvm.h"
 #include "savevm.h"
 #include "ram.h"
-#include "cgs.h"
 #include "options.h"
+#include "cgs.h"
 
 static CgsMig cgs_mig;
 
