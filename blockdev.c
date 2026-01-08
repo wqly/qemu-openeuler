@@ -1,5 +1,5 @@
 /*
- * QEMU host block devices
+ * QEMU host block devices test
  *
  * Copyright (c) 2003-2008 Fabrice Bellard
  *
