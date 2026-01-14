@@ -9,6 +9,8 @@ if unpack_edk2_blobs
     'edk2-i386-vars.fd',
     'edk2-x86_64-code.fd',
     'edk2-x86_64-secure-code.fd',
+    'edk2-sw64-code.fd',
+    'edk2-sw64-vars.fd',
   ]
 
   foreach f : fds
@@ -37,6 +39,12 @@ blobs = [
   'vgabios-ramfb.bin',
   'vgabios-bochs-display.bin',
   'vgabios-ati.bin',
+  'c3-uefi-bios-sw',
+  'core3-reset',
+  'core3-hmcode',
+  'c4-uefi-bios-sw',
+  'core4-reset',
+  'core4-hmcode',
   'openbios-sparc32',
   'openbios-sparc64',
   'openbios-ppc',

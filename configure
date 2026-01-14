@@ -475,7 +475,11 @@ case "$cpu" in
     linux_arch=powerpc
     CPU_CFLAGS="-m64 -mlittle-endian"
     ;;
-
+  sw_64)
+    cpu=sw64
+    host_arch=sw64
+    linux_arch=sw64
+  ;;
   riscv32 | riscv64)
     host_arch=riscv
     linux_arch=riscv
@@ -763,6 +767,14 @@ for opt do
   ;;
   # Pass through -Dxxxx options to meson
   -D*) meson_options="$meson_options $opt"
+  ;;
+  --disable-vt-iommu) vt_iommu="no"
+  ;;
+  --enable-vt-iommu) vt_iommu="yes"
+  ;;
+  --disable-vhost-net) vhost_net="no"
+  ;;
+  --enable-vhost-net) vhost_net="yes"
   ;;
   esac
 done

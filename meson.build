@@ -56,9 +56,13 @@ qapi_trace_events = []
 bsd_oses = ['gnu/kfreebsd', 'freebsd', 'netbsd', 'openbsd', 'dragonfly', 'darwin']
 supported_oses = ['windows', 'freebsd', 'netbsd', 'openbsd', 'darwin', 'sunos', 'linux']
 supported_cpus = ['ppc', 'ppc64', 's390x', 'riscv32', 'riscv64', 'x86', 'x86_64',
-  'arm', 'aarch64', 'loongarch64', 'mips', 'mips64', 'sparc64']
+  'arm', 'aarch64', 'loongarch64', 'mips', 'mips64', 'sparc64', 'sw64']
 
 cpu = host_machine.cpu_family()
+
+if cpu == 'sw_64'
+    cpu = 'sw64'
+endif
 
 target_dirs = config_host['TARGET_DIRS'].split()
 have_linux_user = false
@@ -116,6 +120,8 @@ elif cpu in ['riscv64']
   kvm_targets = ['riscv64-softmmu']
 elif cpu in ['loongarch64']
   kvm_targets = ['loongarch64-softmmu']
+elif cpu in ['sw64']
+  kvm_targets = ['sw64-softmmu']
 else
   kvm_targets = []
 endif
@@ -157,7 +163,7 @@ if targetos != 'darwin'
   modular_tcg = ['i386-softmmu', 'x86_64-softmmu']
 endif
 
-edk2_targets = [ 'arm-softmmu', 'aarch64-softmmu', 'i386-softmmu', 'x86_64-softmmu' ]
+edk2_targets = [ 'arm-softmmu', 'aarch64-softmmu', 'i386-softmmu', 'x86_64-softmmu', 'sw64-softmmu' ]
 unpack_edk2_blobs = false
 foreach target : edk2_targets
   if target in target_dirs
@@ -717,6 +723,8 @@ if get_option('tcg').allowed()
     tcg_arch = 'i386'
   elif host_arch == 'ppc64'
     tcg_arch = 'ppc'
+  elif host_arch == 'sw64'
+    tcg_arch = 'sw64'
   endif
   add_project_arguments('-iquote', meson.current_source_dir() / 'tcg' / tcg_arch,
                         language: all_languages)
@@ -3012,6 +3020,7 @@ disassemblers = {
   'sparc' : ['CONFIG_SPARC_DIS'],
   'xtensa' : ['CONFIG_XTENSA_DIS'],
   'loongarch' : ['CONFIG_LOONGARCH_DIS'],
+  'sw64' : ['CONFIG_SW64_DIS'],
 }
 
 have_ivshmem = config_host_data.get('CONFIG_EVENTFD')
@@ -3467,6 +3476,7 @@ if have_system
     'hw/sparc',
     'hw/sparc64',
     'hw/ssi',
+    'hw/sw64',
     'hw/timer',
     'hw/tpm',
     'hw/ufs',
@@ -4253,6 +4263,7 @@ if 'simple' in get_option('trace_backends')
   summary_info += {'Trace output file': get_option('trace_file') + '-<pid>'}
 endif
 summary_info += {'D-Bus display':     dbus_display}
+summary_info += {'vt-iommu':     config_host.has_key('CONFIG_SW64_VT_IOMMU')}
 summary_info += {'QOM debugging':     get_option('qom_cast_debug')}
 summary_info += {'Relocatable install': get_option('relocatable')}
 summary_info += {'ub support': have_ub}
