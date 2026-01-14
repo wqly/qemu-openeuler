@@ -23,7 +23,11 @@
 #include "qapi/qmp/qlist.h"
 #include "libqtest.h"
 
-const char common_args[] = "-nodefaults -machine none";
+#if defined(__sw_64__)
+    const char common_args[] = "-nodefaults -machine core4";
+#else
+    const char common_args[] = "-nodefaults -machine none";
+#endif
 
 static QList *qom_list_types(QTestState * qts, const char *implements,
                              bool abstract)
