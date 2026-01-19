@@ -2878,13 +2878,18 @@
 ##
 # @modify-pgtable:
 #
-# The attribute of the VM memory page table is changed from invalid to cacheable.
+# Modifying the attributes of the virtual machine memory page table.
 #
 # Example:
-# -> { "execute": "modify-pgtable" }
+# -> { "execute": "modify-pgtable",
+#      "arguments": {
+#         "flag": 1
+#      }
+#    }
 # <- { "return": { } }
 #
 # Since: 8.2
 ##
 { 'command': 'modify-pgtable',
+'data': { 'flag': 'int'},
 'if': { 'any': ['CONFIG_HAM_MIGRATION'] } }
