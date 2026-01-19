@@ -243,7 +243,7 @@ void ham_madvise_page(void)
     qemu_log("HAM: madvise cost time:%ld ms\n", end - start);
 }
 
-static int ham_modify_pgtable(void)
+static int ham_modify_pgtable(int64_t flag)
 {
     HamRamInfo ramInfo = { .num = 0 };
 
@@ -260,7 +260,7 @@ static int ham_modify_pgtable(void)
         qemu_log("HAM: start migration fail, ret:%d\n", ret);
         goto stop_mig;
     }
-    ret = ham_migration_ops_instance.pgtable_modify(true);
+    ret = ham_migration_ops_instance.pgtable_modify(flag);
     if (ret) {
         qemu_log("HAM: modify pgtable fail, ret:%d\n", ret);
     }
@@ -355,9 +355,9 @@ void qmp_rollback_pages(Error **errp)
     qemu_log("HAM: completed rollback pages\n");
 }
 
-void qmp_modify_pgtable(Error **errp)
+void qmp_modify_pgtable(int64_t flag, Error **errp)
 {
-    if (ham_modify_pgtable()) {
+    if (ham_modify_pgtable(flag)) {
         error_setg(errp, "modify pgtable failed");
         return;
     }
