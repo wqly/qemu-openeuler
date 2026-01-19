@@ -63,7 +63,7 @@ typedef struct ham_migration_ops {
     int32_t (*migrate)(HamRamPages *ramList, size_t ram_num, int32_t step);
     void (*ham_unregister)(void);
     int32_t (*rollback)(pid_t pid);
-    int32_t (*pgtable_modify)(bool cacheable);
+    int32_t (*pgtable_modify)(int64_t flag);
 } ham_migration_ops;
 
 int ham_pages_commit(void);
